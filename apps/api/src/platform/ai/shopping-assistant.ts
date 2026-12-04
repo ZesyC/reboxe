@@ -84,13 +84,19 @@ function parseRankedListingIds(output: unknown, candidates: Map<string, PublicLi
 
 export async function suggestShoppingListings(
   conversation: ShoppingConversation,
-  inventory: Pick<InventoryModule, "listCategories" | "listPublicListings">
+  inventory: Pick<InventoryModule, "listCategories" | "listPublicListings">,
+  requestId?: string
 ): Promise<ShoppingSuggestions> {
   const messages = conversation.messages.map((message) => message
     .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, "[email]")
     .replace(/(?<![\d\w])(?:\+84|0)(?:[ .-]*\d){9}(?!\d)/g, "[số điện thoại]"));
   const categories = await inventory.listCategories();
-  const plan = await requestAiJson(searchInstructions, { messages, categories }, (output) => parseSearchPlan(output, categories));
+  const plan = await requestAiJson(
+    searchInstructions,
+    { messages, categories },
+    (output) => parseSearchPlan(output, categories),
+    { timing: { requestId, stage: "shopping-plan" } }
+  );
 
   const queries: PublicListingsQuery[] = plan.queries.map((q) => ({ q, sort: "newest" }));
   if (plan.categoryId) queries.push({ category: plan.categoryId, sort: "newest" });
@@ -110,7 +116,7 @@ export async function suggestShoppingListings(
   }
   if (candidates.size === 0) return { listings: [], needsProductDetails: false };
 
-  const listingIds = await requestAiJson(rankingInstructions, {
+  const rankingInput = {
     messages,
     candidates: [...candidates.values()].map((listing) => ({
       id: listing.id,
@@ -125,7 +131,16 @@ export async function suggestShoppingListings(
       manifest: listing.package?.lines.slice(0, 5).map(({ productName, variantName, brand }) =>
         [productName, variantName, brand].filter(Boolean).join(" ").slice(0, 140))
     }))
-  }, (output) => parseRankedListingIds(output, candidates));
+  };
+  const listingIds = await requestAiJson(
+    rankingInstructions,
+    rankingInput,
+    (output) => parseRankedListingIds(output, candidates),
+    {
+      preferGroq: true,
+      timing: { requestId, stage: "shopping-rank" }
+    }
+  );
   const listings = listingIds.flatMap((id) => candidates.get(id) ?? []);
   return { listings, needsProductDetails: false };
 }

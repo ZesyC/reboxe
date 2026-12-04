@@ -219,17 +219,22 @@ export function AddProductWorkbench() {
 
       <section className="rounded-[18px] border border-[var(--line)] bg-white p-5 shadow-[0_12px_35px_rgba(35,63,101,0.06)] sm:p-7">
         <h2 className="text-xl font-black tracking-tight">Nhập bản kê hàng hoàn</h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted)]">Chọn một nguồn. Cả hai nguồn dùng chung màn xem trước khi tạo kiện.</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <Link className="min-h-11 rounded-xl border border-[var(--line-strong)] px-5 py-4 text-left font-bold text-[var(--accent)] transition-colors hover:bg-[var(--paper)]" href="/seller/connections">Kết nối Shopee/TikTok <span className="block text-xs font-semibold">Quản lý quyền truy cập shop</span></Link>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
+          <Link
+            className="min-h-11 rounded-xl border border-[var(--line-strong)] px-5 py-4 text-left font-bold text-[var(--accent)] transition-colors hover:bg-[var(--paper)] max-sm:flex max-sm:items-center max-sm:justify-center max-sm:px-2 max-sm:py-2 max-sm:text-center max-sm:text-sm"
+            href="/seller/connections"
+          >
+            <span className="sr-only sm:not-sr-only">Kết nối </span>Shopee/TikTok
+            <span className="hidden text-xs font-semibold sm:block">Quản lý quyền truy cập shop</span>
+          </Link>
           <button
-            className="min-h-11 rounded-xl bg-[var(--accent)] px-5 py-4 text-left font-bold text-white transition-colors hover:bg-[var(--accent-strong)] disabled:opacity-60"
+            className="min-h-11 rounded-xl bg-[var(--accent)] px-5 py-4 text-left font-bold text-white transition-colors hover:bg-[var(--accent-strong)] disabled:opacity-60 max-sm:px-2 max-sm:py-2 max-sm:text-center max-sm:text-sm"
             disabled={action === "preview-manifest"}
             onClick={() => manifestFileInput.current?.click()}
             type="button"
           >
-            {action === "preview-manifest" ? "Đang đọc file..." : "Import bằng CSV/XLSX"}
-            <span className="block text-xs font-semibold">Chọn file để xem trước</span>
+            {action === "preview-manifest" ? "Đang đọc file..." : <><span className="sr-only sm:not-sr-only">Import bằng </span>CSV/XLSX</>}
+            <span className="hidden text-xs font-semibold sm:block">Chọn file để xem trước</span>
           </button>
           <input
             accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -302,7 +307,7 @@ export function AddProductWorkbench() {
           <p className="mt-1 text-sm text-[var(--muted)]">{editingListing ? `Đang sửa ${editingListing.title}.` : "Các trường có dấu * là bắt buộc trước khi lưu bản nháp."}</p>
         </div>
 
-        <div className="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-7">
+        <div className="grid gap-x-6 gap-y-5 p-5 *:grid-cols-1 sm:grid-cols-2 sm:p-7">
           <label className="grid gap-2 text-sm font-bold sm:col-span-2" htmlFor="title">
             Tên sản phẩm *
             <input className="rounded-xl border border-[var(--line-strong)] px-4 py-3.5 font-normal transition-colors hover:border-slate-400" defaultValue={editingListing?.title} id="title" name="title" minLength={3} maxLength={180} placeholder="Nhập tên sản phẩm rõ ràng, dễ tìm kiếm" required />

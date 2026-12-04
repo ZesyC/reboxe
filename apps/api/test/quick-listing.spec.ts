@@ -142,6 +142,36 @@ describe("quick listing assistant", () => {
     });
   });
 
+  it("keeps the rewritten listing and asks about an uncertain product detail without saving the question", async () => {
+    const description = "[CHI TIẾT]\nMàu sắc: Xanh navy\n\n[MÔ TẢ]\nMình pass chiếc áo sơ mi xanh navy, mới mặc hai lần. Cổ tay áo có một vết sờn nhỏ.";
+    const shirt = {
+      title: "Áo sơ mi xanh navy", description, categoryId: "fashion", conditionGrade: "FAIR",
+      conditionNotes: "Mặc hai lần, cổ tay áo có một vết sờn nhỏ", price: 140000, weightGram: 300
+    } as const;
+    const conversation = { turns: [{ message: "Pass sơ mi xanh navy 140k, mặc hai lần, cổ tay hơi sờn. Kiện 300g. Mình không nhớ size M hay L." }] };
+    mockMessage({ ...shirt, clarificationQuestion: "Bạn xem giúp mình size ghi trên nhãn áo nhé?" });
+
+    const result = await suggestQuickListing(conversation, categories);
+    expect(result).toEqual({ draft: shirt, question: "Bạn xem giúp mình size ghi trên nhãn áo nhé?" });
+
+    const updatedDescription = description.replace("Xanh navy\n", "Xanh navy\nKích cỡ: L\n");
+    mockMessage({ description: updatedDescription });
+    await expect(suggestQuickListing({
+      previousDraft: result.draft,
+      turns: [...conversation.turns, { question: result.question!, message: "Mình xem nhãn rồi, size L nha." }]
+    }, categories)).resolves.toEqual({ draft: { ...shirt, description: updatedDescription }, question: null });
+  });
+
+  it("asks about missing required details before optional product facts", async () => {
+    const conditionNotes = "Hộp ngoài móp nhẹ, chưa kiểm tra sản phẩm bên trong";
+    mockMessage({ title: "Đầm hoa", categoryId: "fashion", price: 140000, conditionNotes, clarificationQuestion: "Bạn biết đầm có size gì không?" });
+
+    await expect(suggestQuickListing({ turns: [{ message: `Đầm hoa 140k. ${conditionNotes}.` }] }, categories)).resolves.toEqual({
+      draft: { title: "Đầm hoa", categoryId: "fashion", price: 140000, conditionNotes },
+      question: "Món này còn mới hay đã qua sử dụng? Có lỗi hoặc thiếu gì không?"
+    });
+  });
+
   it("keeps the draft and asks for a corrected weight after a 200 OK response with 200 kg", async () => {
     const conversation = { turns: [...turns, { question: "Kiện này nặng khoảng bao nhiêu gam?", message: "nặng 200kg" }] };
     mockMessage({ ...draft, weightGram: 200_000 });

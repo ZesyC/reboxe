@@ -43,19 +43,24 @@ function UtilityNavigation({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <nav aria-label="Điều hướng tiện ích" className={`reboxe-container flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[var(--on-accent-header)] ${compact ? "text-xs sm:text-[13px]" : "text-xs sm:text-sm"}`}>
-      <div className="flex items-center gap-3">
+    <nav aria-label="Điều hướng tiện ích" className={`reboxe-container flex min-h-9 items-center justify-between gap-x-2 gap-y-1 text-[var(--on-accent-header)] sm:flex-wrap sm:gap-x-4 ${compact ? "text-xs sm:text-[13px]" : "text-xs sm:text-sm"}`}>
+      <div className="flex items-center gap-3 max-sm:shrink-0 max-sm:whitespace-nowrap">
         <Link className="inline-flex min-h-9 items-center py-1 hover:underline" href="/seller/inventory">Kênh Người Bán</Link>
       </div>
-      <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link className="inline-flex min-h-9 items-center py-1 hover:underline" href="/account/notifications">Thông báo</Link>
-        <Link className="inline-flex min-h-9 items-center py-1 hover:underline" href="/support">Hỗ trợ</Link>
-        <span aria-hidden className="opacity-60">|</span>
+      <div className="ml-auto flex items-center gap-x-2 gap-y-1 max-sm:min-w-0 max-sm:whitespace-nowrap sm:flex-wrap sm:gap-x-3">
+        <Link aria-label="Thông báo" className="inline-flex min-h-9 items-center justify-center py-1 hover:underline max-sm:min-h-11 max-sm:w-11 max-sm:shrink-0" href="/account/notifications">
+          <span className="hidden sm:inline">Thông báo</span>
+          <svg aria-hidden className="size-5 sm:hidden" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a2 2 0 0 0 4 0" />
+          </svg>
+        </Link>
+        <Link className="hidden min-h-9 items-center py-1 hover:underline sm:inline-flex" href="/support">Hỗ trợ</Link>
+        <span aria-hidden className="hidden opacity-60 sm:inline">|</span>
         {name ? (
           <>
-            <Link className="inline-flex min-h-9 items-center py-1 font-medium hover:underline" href="/account/profile">{name}</Link>
-            <span aria-hidden className="opacity-60">|</span>
-            <button className="inline-flex min-h-9 items-center py-1 hover:underline" onClick={logout} type="button">Đăng xuất</button>
+            <Link className="inline-flex min-h-9 items-center py-1 font-medium hover:underline max-sm:min-w-0" href="/account/profile"><span className="max-sm:truncate">{name}</span></Link>
+            <span aria-hidden className="hidden opacity-60 sm:inline">|</span>
+            <button className="hidden min-h-9 items-center py-1 hover:underline sm:inline-flex" onClick={logout} type="button">Đăng xuất</button>
           </>
         ) : (
           <>
@@ -149,7 +154,7 @@ function SellerHeader() {
   const initials = nameInitials(name ?? "REBOXE", "R");
 
   return (
-    <header className="relative z-40 h-[52px] border-b border-[var(--line)] bg-white">
+    <header className="sticky top-0 z-40 h-[52px] border-b border-[var(--line)] bg-white">
       <div className="flex h-full items-center px-4">
         <Link aria-label="REBOXE" className="ml-11 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md px-1" href="/">
           <Image alt="" aria-hidden height={28} src="/reboxe/logo.png" unoptimized width={28} />

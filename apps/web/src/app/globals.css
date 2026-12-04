@@ -114,6 +114,10 @@
   }
 }
 
+body:has(#seller-sidebar) > footer {
+  position: relative;
+}
+
 body:has(> #main-content > [data-quick-listing-shell]) > footer,
 body:has(> [data-quick-listing-shell]) > footer {
   display: none;

@@ -45,7 +45,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
   const closeMobile = () => setMobileSidebarOpen(false);
 
   return (
-    <div className={`flex bg-[var(--paper)] ${isQuickListing ? "h-[calc(100dvh-52px)] min-h-[320px]" : "min-h-[calc(100vh-52px)] xl:h-[calc(100vh-52px)] xl:min-h-0 xl:overflow-hidden"}`} data-quick-listing-shell={isQuickListing || undefined}>
+    <div className={`flex bg-[var(--paper)] ${sidebarOpen ? "sm:pl-[232px]" : ""} ${isQuickListing ? "h-[calc(100dvh-52px)] min-h-[320px]" : "min-h-[calc(100vh-52px)] sm:h-[calc(100dvh-52px)] sm:min-h-0 sm:overflow-hidden"}`} data-quick-listing-shell={isQuickListing || undefined}>
       <button
         aria-controls="seller-sidebar"
         aria-expanded={sidebarOpen}
@@ -76,7 +76,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <aside
-        className={`w-[232px] shrink-0 overflow-y-auto border-r border-[var(--line)] bg-white px-4 py-[18px] max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-[52px] max-sm:z-40 max-sm:shadow-xl ${mobileSidebarOpen ? "max-sm:block" : "max-sm:hidden"} ${sidebarOpen ? "sm:block" : "sm:hidden"}`}
+        className={`fixed bottom-0 left-0 top-[52px] w-[232px] overflow-y-auto border-r border-[var(--line)] bg-white px-4 py-[18px] max-sm:z-40 max-sm:shadow-xl ${mobileSidebarOpen ? "max-sm:block" : "max-sm:hidden"} ${sidebarOpen ? "sm:block" : "sm:hidden"}`}
         id="seller-sidebar"
       >
         <nav aria-label="Điều hướng Kênh người bán">
@@ -100,7 +100,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
           </div>
         </nav>
       </aside>
-      <main className={`min-w-0 flex-1 overscroll-contain ${isQuickListing ? "p-2 sm:p-5 xl:overflow-hidden" : `p-4 sm:p-6 ${pathname === "/seller/inventory" ? "xl:overflow-hidden" : "xl:overflow-y-auto"}`}`}>
+      <main className={`min-w-0 flex-1 overscroll-contain ${isQuickListing ? "p-2 sm:p-5 xl:overflow-hidden" : `p-4 sm:p-6 sm:overflow-y-auto ${pathname === "/seller/inventory" ? "xl:overflow-hidden" : ""}`}`}>
         <div className="mx-auto h-full max-w-[1200px]">{children}</div>
       </main>
     </div>

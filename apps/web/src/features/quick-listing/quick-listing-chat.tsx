@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createBrowserApiClient } from "../../platform/api/browser";
 import { conditionLabels } from "../commerce-data";
+import { parseListingDescription } from "../listing-description";
 import { coverFromVideo } from "./cover-from-video";
 
 const api = createBrowserApiClient();
@@ -77,6 +78,7 @@ export function QuickListingChat({ shopId, categories }: { shopId: string; categ
   const turnLimitReached = textTurns.length >= maxQuickListingMessages;
   const file = turns.filter(turn => turn.file).at(-1)?.file;
   const preview = createListingSchema.safeParse(suggestion?.draft);
+  const { extraSpecs, body: description } = parseListingDescription(preview.data?.description, "");
   const busy = Boolean(pendingTurn || publishing);
   const canSend = !busy && Boolean(selectedFile || (message.trim() && !requestKey && !turnLimitReached));
 
@@ -229,7 +231,13 @@ export function QuickListingChat({ shopId, categories }: { shopId: string; categ
               </div>
               <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{categories.find(category => category.id === preview.data.categoryId)?.name ?? preview.data.categoryId} · {conditionLabels[preview.data.conditionGrade]} · {preview.data.weightGram} g</p>
               <p className="mt-1 whitespace-pre-wrap break-words">{preview.data.conditionNotes}</p>
-              {preview.data.description && <p className="mt-1 whitespace-pre-wrap break-words">{preview.data.description}</p>}
+              {extraSpecs.length > 0 && <dl className="mt-2 grid gap-1 text-sm">
+                {extraSpecs.map(({ label, value }) => <div className="grid grid-cols-2 gap-2 break-words" key={label}>
+                  <dt className="text-[var(--muted)]">{label}</dt>
+                  <dd>{value}</dd>
+                </div>)}
+              </dl>}
+              {description && <p className="mt-2 whitespace-pre-wrap break-words">{description}</p>}
             </div>
             {!outcome && <div className="mt-3 flex flex-wrap items-center gap-2.5">
               <button className="min-h-10 rounded-lg bg-[var(--accent-strong)] px-4 py-2 text-sm font-bold text-white hover:bg-[var(--ink)] disabled:bg-[var(--accent-soft)] disabled:text-[var(--muted)]" disabled={Boolean(busy || !file || message.trim() || selectedFile)} onClick={() => void publish()} type="button">{publishing ? "Đang đăng…" : "Đăng bán"}</button>

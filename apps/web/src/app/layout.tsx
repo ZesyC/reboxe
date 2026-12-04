@@ -31,15 +31,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="grow" id="main-content" tabIndex={-1}>
           {children}
         </div>
-        <footer className="border-t border-[var(--line)] bg-[var(--card)] px-4 py-4 text-center text-xs text-[var(--muted)]">
-          <nav aria-label="Thông tin pháp lý và hỗ trợ" className="reboxe-container flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-            <Link className="inline-flex min-h-11 items-center px-2 hover:text-[var(--accent)] hover:underline" href="/legal/marketplace-rules">Quy chế sàn</Link>
+        <footer className="border-t border-[var(--line)] bg-[var(--card)] px-2 py-4 text-center text-xs text-[var(--muted)] sm:px-4">
+          <nav aria-label="Thông tin pháp lý và hỗ trợ" className="reboxe-container flex items-center justify-center gap-x-1 gap-y-1 max-sm:whitespace-nowrap sm:flex-wrap sm:gap-x-2">
+            <Link className="inline-flex min-h-11 items-center hover:text-[var(--accent)] hover:underline sm:px-2" href="/legal/marketplace-rules">Quy chế sàn</Link>
             <span aria-hidden>·</span>
-            <Link className="inline-flex min-h-11 items-center px-2 hover:text-[var(--accent)] hover:underline" href="/legal/privacy-policy">Chính sách bảo mật</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-[var(--accent)] hover:underline sm:px-2" href="/legal/privacy-policy">
+              <span className="sr-only min-[410px]:not-sr-only">Chính sách bảo mật</span>
+              <span aria-hidden className="min-[410px]:hidden">Bảo mật</span>
+            </Link>
             <span aria-hidden>·</span>
-            <Link className="inline-flex min-h-11 items-center px-2 hover:text-[var(--accent)] hover:underline" href="/legal/dispute-process">Giải quyết tranh chấp</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-[var(--accent)] hover:underline sm:px-2" href="/legal/dispute-process">
+              <span className="sr-only min-[410px]:not-sr-only">Giải quyết tranh chấp</span>
+              <span aria-hidden className="min-[410px]:hidden">Tranh chấp</span>
+            </Link>
             <span aria-hidden>·</span>
-            <Link className="inline-flex min-h-11 items-center px-2 hover:text-[var(--accent)] hover:underline" href="/support">Hỗ trợ</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-[var(--accent)] hover:underline sm:px-2" href="/support">Hỗ trợ</Link>
           </nav>
         </footer>
       </body>

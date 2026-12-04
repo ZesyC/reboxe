@@ -1,4 +1,18 @@
-import { Body, Controller, Get, Headers, Inject, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  UploadedFile,
+  UseInterceptors
+} from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { DomainError, type InventoryModule } from "@reboxe/backend";
 import {
@@ -38,7 +52,7 @@ import { suggestShoppingListings } from "../../platform/ai/shopping-assistant";
 import { maxShoppingAudioBytes, transcribeShoppingAudio, type ShoppingAudioFile } from "../../platform/ai/shopping-transcription";
 import { CurrentActor } from "../decorators/current-actor";
 import { Public } from "../decorators/public";
-import type { Actor } from "../types/authenticated-request";
+import type { Actor, AuthenticatedRequest } from "../types/authenticated-request";
 
 type UploadedManifestFile = {
   originalname: string;
@@ -255,10 +269,13 @@ export class ListingsController {
 
   @Public()
   @Post("shopping-assistant/suggestions")
-  suggestShopping(@Body() body: unknown): Promise<ShoppingSuggestions> {
+  suggestShopping(
+    @Body() body: unknown,
+    @Req() request: AuthenticatedRequest
+  ): Promise<ShoppingSuggestions> {
     const parsed = shoppingConversationSchema.safeParse(body);
     if (!parsed.success) throw new DomainError("VALIDATION_FAILED", 422, "Invalid shopping conversation");
-    return suggestShoppingListings(parsed.data, this.inventory);
+    return suggestShoppingListings(parsed.data, this.inventory, request.requestId);
   }
 
   @Public()

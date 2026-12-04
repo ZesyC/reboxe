@@ -34,6 +34,12 @@ function provider(...outputs: unknown[]) {
   return fetch;
 }
 
+function groqResponse(output: unknown): Response {
+  return Response.json({
+    choices: [{ finish_reason: "stop", message: { content: JSON.stringify(output) } }]
+  });
+}
+
 describe("shopping assistant", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -46,26 +52,56 @@ describe("shopping assistant", () => {
     vi.unstubAllEnvs();
   });
 
-  it("ranks public listings with or without a package and enforces the budget", async () => {
+  it("plans with Anthropic and ranks with Groq while enforcing the budget", async () => {
+    vi.stubEnv("GROQ_API_KEY", "groq-test-key");
     const first = listing("fan-1", 190_000, 1);
     const second = listing("fan-2", 295_000, 1);
     const reserved = listing("reserved", 90_000, 0);
     const publicListing = listing("public-listing", 139_000);
     const inventory = catalog([first, second, reserved, publicListing, listing("expensive", 500_000)]);
-    const fetch = provider(
-      { queries: ["quạt để bàn", "quạt để bàn"], categoryId: "household", maxPriceVnd: 300_000 },
-      { listingIds: [second.id, "invented", publicListing.id] }
-    );
+    const fetch = provider({
+      queries: ["quạt để bàn", "quạt để bàn"],
+      categoryId: "household",
+      maxPriceVnd: 300_000
+    }).mockResolvedValueOnce(groqResponse({ listingIds: [second.id, "invented", publicListing.id] }));
 
     await expect(suggestShoppingListings(turn, inventory)).resolves.toEqual({ listings: [second, publicListing], needsProductDetails: false });
     expect(inventory.listPublicListings.mock.calls).toEqual([
       [{ q: "quạt để bàn", sort: "newest" }, { maxPriceVnd: 300_000 }],
       [{ category: "household", sort: "newest" }, { maxPriceVnd: 300_000 }]
     ]);
-    const sent = fetch.mock.calls.map(([, request]) => JSON.parse(JSON.parse(String(request?.body)).messages[0].content));
-    expect(sent[0].messages).toEqual(["Tôi muốn mua quạt để bàn", "Dưới 300k và số của tôi là [số điện thoại]"]);
-    expect(sent[1].candidates.map(({ id }: { id: string }) => id)).toEqual([first.id, second.id, reserved.id, publicListing.id]);
-    expect(sent[1].candidates[0]).toMatchObject({ categoryId: "household", conditionGrade: "GOOD" });
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://ai.example.test/v1/messages",
+      "https://api.groq.com/openai/v1/chat/completions"
+    ]);
+    const [plan, rank] = fetch.mock.calls.map(([, request], index) =>
+      JSON.parse(JSON.parse(String(request?.body)).messages[index].content)
+    );
+    const sanitizedMessages = ["Tôi muốn mua quạt để bàn", "Dưới 300k và số của tôi là [số điện thoại]"];
+    expect(plan.messages).toEqual(sanitizedMessages);
+    expect(rank.messages).toEqual(sanitizedMessages);
+    expect(rank.candidates.map(({ id }: { id: string }) => id)).toEqual([
+      first.id, second.id, reserved.id, publicListing.id
+    ]);
+    expect(rank.candidates[0]).toMatchObject({ categoryId: "household", conditionGrade: "GOOD" });
+  });
+
+  it("falls back to Anthropic when Groq returns an invalid ranking", async () => {
+    vi.stubEnv("GROQ_API_KEY", "groq-test-key");
+    const match = listing("fan-1", 190_000, 1);
+    const fetch = provider({ queries: ["quạt"], categoryId: null, maxPriceVnd: 300_000 })
+      .mockResolvedValueOnce(groqResponse({ listingIds: [42] }))
+      .mockResolvedValueOnce(Response.json({
+        content: [{ type: "text", text: JSON.stringify({ listingIds: [match.id] }) }]
+      }));
+
+    await expect(suggestShoppingListings(turn, catalog([match])))
+      .resolves.toEqual({ listings: [match], needsProductDetails: false });
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://ai.example.test/v1/messages",
+      "https://api.groq.com/openai/v1/chat/completions",
+      "https://ai.example.test/v1/messages"
+    ]);
   });
 
   it("normalizes omitted/zero plan fields, caps extra queries/ids, and fills candidate pool to 48", async () => {
@@ -123,9 +159,7 @@ describe("shopping assistant", () => {
     const match = listing("fan-1", 190_000, 1);
     const fetchMock = vi.fn<typeof fetch>();
     for (const output of [{ queries: ["quạt"], categoryId: null, maxPriceVnd: 300_000 }, { listingIds: [match.id] }]) {
-      fetchMock.mockResolvedValueOnce(Response.json({
-        choices: [{ finish_reason: "stop", message: { content: JSON.stringify(output) } }]
-      }));
+      fetchMock.mockResolvedValueOnce(groqResponse(output));
     }
     vi.stubGlobal("fetch", fetchMock);
 

@@ -3,30 +3,61 @@ import { DomainError } from "@reboxe/backend";
 
 const logger = new Logger("AiJsonProvider");
 
-export async function requestAiJson<T>(system: string, input: object, parse: (output: unknown) => T): Promise<T> {
+type AiJsonRequestOptions = {
+  preferGroq?: boolean;
+  timing?: {
+    requestId: string | undefined;
+    stage: "shopping-plan" | "shopping-rank";
+  };
+};
+
+export async function requestAiJson<T>(
+  system: string,
+  input: object,
+  parse: (output: unknown) => T,
+  options: AiJsonRequestOptions = {}
+): Promise<T> {
   const key = process.env.ANTHROPIC_API_KEY?.trim();
   const baseUrl = process.env.ANTHROPIC_BASE_URL?.trim();
   const model = process.env.ANTHROPIC_MODEL?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
+  const anthropic = key && baseUrl && model
+    ? { name: "Anthropic", request: () => requestAnthropicJson(baseUrl, key, model, system, input) }
+    : undefined;
+  const groq = groqKey
+    ? { name: "Groq", request: () => requestGroqJson(groqKey, system, input) }
+    : undefined;
+  const [primary, fallback] = (options.preferGroq ? [groq, anthropic] : [anthropic, groq])
+    .filter((provider) => provider !== undefined);
+  if (!primary) throw new DomainError("AI_UNAVAILABLE", 503, "AI assistant is not configured");
 
+  const startedAt = performance.now();
   try {
-    if (key && baseUrl && model) {
-      try {
-        return parse(await requestAnthropicJson(baseUrl, key, model, system, input));
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        logger.warn(`Anthropic request failed (${message})${groqKey ? "; falling back to Groq" : ""}`);
-        if (!groqKey) throw error;
-      }
+    let provider = primary;
+    let result: T;
+    try {
+      result = parse(await primary.request());
+    } catch (error) {
+      if (!fallback) throw error;
+      const message = error instanceof Error ? error.message : "Unknown error";
+      logger.warn(`${primary.name} request failed (${message}); falling back to ${fallback.name}`);
+      provider = fallback;
+      result = parse(await fallback.request());
     }
-    if (groqKey) return parse(await requestGroqJson(groqKey, system, input));
+    if (options.timing?.requestId) {
+      logger.log({
+        ...options.timing,
+        provider: provider.name,
+        durationMs: Math.round(performance.now() - startedAt)
+      });
+    }
+    return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     logger.error(`AI request failed: ${message}`);
     if (error instanceof DomainError) throw error;
     throw new DomainError("AI_UNAVAILABLE", 503, "AI assistant is temporarily unavailable");
   }
-  throw new DomainError("AI_UNAVAILABLE", 503, "AI assistant is not configured");
 }
 
 export function resolveCategoryId<T extends { id: string; name: string }>(raw: string, categories: readonly T[]): string | null {
